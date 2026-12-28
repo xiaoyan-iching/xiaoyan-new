@@ -1,10 +1,10 @@
 /*
- * 三明治易起走｜小衍起卦速度切換 1× / 2×（V1.1）
+ * 三明治易起走｜小衍起卦速度切換 1× / 2× / 3×（V1.2）
  *
  * 做法：只替換原程式的兩個「計時」函式，不碰任何演算法：
  *   wait(ms)              → 等待時間 × 倍率
  *   animateTo(tile, opt)  → 動畫長度與延遲 × 倍率
- * 翻牌動畫（CSS .turn 0.5 秒）在 2× 時改為 0.25 秒。
+ * 翻牌動畫（CSS .turn 0.5 秒）在 2× 時改為 0.25 秒，3× 時改為 0.17 秒。
  * 洗牌（shuffled）、抽牌、分堆、爻值與 lineValues 完全沒有被呼叫或修改；Math.random 的呼叫次數與順序不受速度影響。
  *
  * 速度偏好存在 localStorage 的 xy_speed_v1，與識別碼、六碼的紀錄互不相干。
@@ -12,7 +12,7 @@
 (function () {
   'use strict';
   var KEY = 'xy_speed_v1';
-  var FACTORS = { '1x': 1, '2x': 0.5 };
+  var FACTORS = { '1x': 1, '2x': 0.5, '3x': 1 / 3 };
   var speed = '1x';
   try { var saved = window.localStorage.getItem(KEY); if (FACTORS[saved]) speed = saved; } catch (e) {}
 
@@ -38,7 +38,7 @@
 
   // ---- 介面 ----
   var css = document.createElement('style');
-  css.textContent = 'body.xy-speed-2x .turn{transition-duration:.25s}' +
+  css.textContent = 'body.xy-speed-2x .turn{transition-duration:.25s}body.xy-speed-3x .turn{transition-duration:.17s}' +
     '.xy-speed{display:inline-flex;border:1px solid #b9ae95;border-radius:10px;overflow:hidden}' +
     '.xy-speed button{border-radius:0;background:#e5ddca;color:#29352d;padding:11px 14px}' +
     '.xy-speed button[aria-pressed="true"]{background:#315a45;color:#fff}' +
@@ -51,7 +51,7 @@
   group.className = 'xy-speed';
   group.setAttribute('role', 'group');
   group.setAttribute('aria-label', '起卦速度');
-  group.innerHTML = '<button type="button" data-speed="1x">一般 1×</button><button type="button" data-speed="2x">快速 2×</button>';
+  group.innerHTML = '<button type="button" data-speed="1x">一般 1×</button><button type="button" data-speed="2x">快速 2×</button><button type="button" data-speed="3x">超快 3×</button>';
   var note = document.createElement('p');
   note.className = 'xy-speed-note';
   note.id = 'xySpeedNote';
@@ -64,12 +64,13 @@
   }
   function paint() {
     document.body.classList.toggle('xy-speed-2x', speed === '2x');
+    document.body.classList.toggle('xy-speed-3x', speed === '3x');
     var lock = locked();
     [].forEach.call(group.querySelectorAll('button'), function (b) {
       b.setAttribute('aria-pressed', String(b.dataset.speed === speed));
       b.disabled = lock;
     });
-    var parts = ['速度：' + (speed === '2x' ? '快速 2×（動畫與等待約縮短一半）' : '一般 1×')];
+    var parts = ['速度：' + (speed === '3x' ? '超快 3×（動畫與等待約縮短為三分之一）' : speed === '2x' ? '快速 2×（動畫與等待約縮短一半）' : '一般 1×')];
     if (lock) parts.push('動畫進行中，暫時不能切換');
     if (reduced && reduced.matches) parts.push('已依系統「減少動態效果」設定簡化紙牌動畫');
     note.textContent = parts.join('｜');
